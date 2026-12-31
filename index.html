@@ -50,10 +50,13 @@ label.es{grid-column:1/-1;display:flex;gap:10px;align-items:center;min-height:44
 #clock{font:400 clamp(54px,17vw,96px)/1 Shrikhand,Georgia,serif;text-align:center;margin:8px 0;font-variant-numeric:tabular-nums}
 #say{text-align:center;font-size:21px;font-weight:700;min-height:60px;margin:0}
 a{color:inherit}
+#juegos{min-height:231px}
 </style></head><body><main>
 <nav><button id="home">Menu</button><span></span><button id="undo">Undo</button><button id="grapes">Grapes</button></nav>
 <div id="app" aria-live="polite"></div>
+<div id="juegos"></div>
 </main>
+<script async src="https://libros.irreflexiones.com/juegos.js" onerror="document.getElementById('juegos').style.display='none'"></script>
 <script src="questions.js"></script>
 <script>{
 const $=i=>document.getElementById(i),app=$('app'),KEY='mr-mrs-1',TINT=['#cfe25b','#ff9db0','#8ed3ff','#ffb765','#d3bcff','#7fe3c4'];
@@ -89,7 +92,7 @@ const ART=`<svg id="art" viewBox="0 0 400 270" role="img" aria-label="A couple s
 <g transform="matrix(-1 0 0 1 400 0)"><use href="#seat"/><path d="M160 184h-50q-10 0-10 12v44" fill="none" stroke="#6b2a86" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/><path d="M80 252q0-12 16-12h18v12z" fill="#cfe25b"/><path d="M134 188v-54q0-26 24-26t24 26v54q0 8-8 8h-32q-8 0-8-8z" fill="#ffb765"/><path d="M134 188v-54q0-20 14-25v87h-6q-8 0-8-8z" fill="#ffcf96"/><path d="M148 92h20v20h-20z" fill="#8a5333"/><path d="M178 66q20 28 4 56-14 8-22-4z" fill="#1c0d12"/><circle cx="155" cy="78" r="25" fill="#a96a44"/><path d="M130 74q2-26 27-25 27 1 27 34 0 14-10 22-4-24-16-31-12 6-28 0z" fill="#1c0d12"/><circle cx="139" cy="81" r="3" fill="#1c0d12"/><path d="M134 90q8 9 15 1z" fill="#fff"/><path d="M146 132q-22-12-28-62" fill="none" stroke="#ffb765" stroke-width="17" stroke-linecap="round"/><path d="M118 62V44" stroke="#a96a44" stroke-width="13" stroke-linecap="round"/><circle cx="117" cy="44" r="11" fill="#a96a44"/><path d="M110 40l-6-13M117 36V20M124 39l6-13" stroke="#a96a44" stroke-width="6" stroke-linecap="round"/></g></svg>`;
 function show(){clearInterval(timer);save();const g=S.game,s=S.view==='game'&&g.steps[g.i],turn=s&&s.t==='q';
  document.body.className=turn?'turn':'';document.body.style.setProperty('--bg',turn?TINT[s.c]:'');if(!turn)document.body.style.removeProperty('--bg');
- $('home').hidden=S.view==='home';$('undo').hidden=S.view!=='game'||!past.length;$('grapes').hidden=S.view==='grapes';
+ $('home').hidden=S.view==='home';$('juegos').hidden=S.view!=='home';$('undo').hidden=S.view!=='game'||!past.length;$('grapes').hidden=S.view==='grapes';
  ({home,setup,game,grapes})[S.view]();scrollTo(0,0)}
 function home(){const g=S.game,live=g&&g.steps[g.i].t!=='end';
  app.innerHTML=`<h1>Mr and Mrs</h1><p>How well do you know your other half? One phone, three rounds, and twelve grapes at midnight.</p>${ART}<div class="stack">${live?'<button class="main" id="cont">Carry on with the game</button>':''}<button class="${live?'':'main'}" id="new">New game</button></div>`;

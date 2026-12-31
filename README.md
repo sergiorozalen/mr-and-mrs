@@ -7,3 +7,5 @@ Static site: no build step, server or cookies. Names and scores stay in the play
 - **Try it:** open `index.html`.
 - **Edit the questions:** `questions.js`.
 - **Publish:** Settings > Pages > Deploy from a branch > `main` / root.
+
+The “More games” list is edited in `juegos.js` in [de-que-libro-es](https://github.com/sergiorozalen/de-que-libro-es).
