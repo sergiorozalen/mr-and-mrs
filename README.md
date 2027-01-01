@@ -1,6 +1,6 @@
 # Mr and Mrs party game
 
-A New Year's Eve game for 2 to 6 couples, played on one phone: three rounds, and a countdown for the twelve grapes.
+A party game for 2 to 6 couples, played on one phone in three rounds: hands up back to back, guess your other half's answer, and say the same thing at the same time.
 
 Static site: no build step, server or cookies. Names and scores stay in the player's browser.
 
