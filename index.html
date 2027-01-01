@@ -73,7 +73,7 @@ const cap=t=>t[0].toUpperCase()+t.slice(1);
 const total=c=>S.game.pts[c].reduce((a,b)=>a+b,0);
 // Draw an unused question; when a bank runs out, start it again.
 function draw(b){let u=S.used[b]||[];if(u.length>=BANK[b].length)u=[];const free=BANK[b].map((_,i)=>i).filter(i=>!u.includes(i)),q=free[Math.floor(Math.random()*free.length)];S.used[b]=[...u,q];return q}
-function begin(){const steps=[],L=LEN[S.len];
+function begin(){window.IRAMALA?.count?.('start');const steps=[],L=LEN[S.len];
  [1,2,3].forEach(r=>{steps.push({t:'round',r});for(let c=0;c<S.n;c++)for(let k=0;k<L[r-1];k++){const b=r===1?'who':r===2?'know':S.teams[c].es?'britain':'spain';steps.push({t:'q',r,c,k,of:L[r-1],b,q:draw(b),ord:shuffle([2,3,4])})}});
  steps.push({t:'end'});S.game={steps,i:0,ph:'ready',pts:Array.from({length:S.n},()=>[0,0,0]),n:S.n,win:null};S.view='game';past=[];awake();show()}
 // Every tap that changes the game goes through here, so Undo can take it back.
@@ -128,7 +128,7 @@ function game(){const g=S.game,s=g.steps[g.i];
  if(done)return on('ok',()=>act(next));doSwap();s.ord.forEach(i=>on('o'+i,()=>act(g=>{g.guess=i;g.ph='shown';if(i===2)award(g,2)})))}
 function end(g){const top=Math.max(...g.pts.map((_,c)=>total(c))),tied=g.pts.map((_,c)=>c).filter(c=>total(c)===top);
  if(tied.length>1&&g.win===null){app.innerHTML=`<h2>It’s a tie!</h2><p>Staring contest. One champion from each couple below: the last one to blink or laugh wins it.</p>${board()}<div class="stack">${tied.map(c=>`<button id="w${c}" class="main">${esc(team(c))} won</button>`).join('')}</div>`;return tied.forEach(c=>on('w'+c,()=>act(g=>{g.win=c})))}
- const w=g.win===null?tied[0]:g.win;
+ const w=g.win===null?tied[0]:g.win;if(!g.counted){g.counted=true;save();window.IRAMALA?.count?.('finish');}
  app.innerHTML=`<p class="who">The winners</p><h2>${esc(team(w))}</h2><p>You really do know each other. The couple in last place pours the drinks.</p>${board()}<div class="stack"><button class="main" id="again">Play again with new questions</button></div>`;on('again',()=>{S.view='setup';show()})}
 // Sound: a struck bell made of a few decaying partials.
 let ac=null,muted=false;
