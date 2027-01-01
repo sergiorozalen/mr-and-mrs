@@ -47,34 +47,86 @@ label.es{grid-column:1/-1;display:flex;gap:10px;align-items:center;min-height:44
 #clock{font-size:clamp(54px,17vw,96px);line-height:1;text-align:center;margin:8px 0;font-variant-numeric:tabular-nums}
 #say{text-align:center;font-size:21px;font-weight:700;min-height:60px;margin:0}
 #juegos{min-height:231px}
+.lang{display:flex;justify-content:flex-end;margin:-10px 0 2px}.lang button{width:auto;min-height:44px;padding:6px 10px;font:500 16px/1.2 var(--text);border:0;background:none}.lang button:last-child{margin-right:-10px}
+.lang [aria-pressed=true]{font-weight:700;text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:4px;text-underline-offset:5px}
 </style></head><body><main>
-<nav><button id="home">Menu</button><span></span><button id="undo">Undo</button><button id="grapes">Grapes</button></nav>
+<nav><button id="home"></button><span></span><button id="undo"></button><button id="grapes"></button></nav>
 <div id="app" aria-live="polite"></div>
 <div id="juegos"></div>
 </main>
 <script async src="https://iramala.com/games.js" onerror="document.getElementById('juegos').style.display='none'"></script>
 <script src="questions.js"></script>
+<script src="questions-es.js"></script>
 <script src="ink.js"></script>
 <script>{
 const $=i=>document.getElementById(i),app=$('app'),KEY='mr-mrs-1',TINT=['#d9e1ff','#ffd7e0','#fff0a8','#cdeedd','#ffdcbd','#e6d6f7'];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const LEN={Short:[3,2,1],Normal:[5,2,3],Long:[8,4,4]},MIN={Short:'about 15 min',Normal:'about 25 min',Long:'about 40 min'};
-const BANK={who:WHO,know:KNOW,spain:SPAIN,britain:BRITAIN};
-let S={view:'home',len:'Normal',n:4,teams:Array.from({length:6},()=>({a:'',b:'',es:false})),used:{},game:null},past=[],timer=0,lock=null;
+const LEN={Short:[3,2,1],Normal:[5,2,3],Long:[8,4,4]},BANK={who:WHO,know:KNOW,spain:SPAIN,britain:BRITAIN},BANK_ES={who:WHO_ES,know:KNOW_ES,spain:SPAIN_ES,britain:BRITAIN_ES};
+// Every word on the page, in both languages. A and B are the two people of a couple, already safe to put in the page.
+const T={
+en:{title:'Mr and Mrs party game',desc:'A New Year’s Eve game for couples. One phone, three rounds and twelve grapes at midnight.',lang:'Language',menu:'Menu',undo:'Undo',grapes:'Grapes',grapesIn:x=>'Grapes in '+x,
+ couple:n=>`Couple ${n}`,one:'one of you',other:'the other one',art:'A couple sitting back to back, one with a hand up',
+ intro:'How well do you know your <s aria-hidden="true">better</s> <span class="hand">other</span> half? One phone, three rounds, and twelve grapes at midnight.',cont:'Carry on with the game',new:'New game',
+ who:'Who’s playing?',nick:'Nicknames welcome. They stay on this phone.',number:'Number of couples',nCouples:n=>`${n} couples`,couples:'couples',name:'Name',first:'first name',second:'second name',
+ away:'This couple is Spanish',sayings:'In the last round, Spanish couples get British sayings and everyone else gets Spanish ones.',length:'Length',len:{Short:['Short','about 15 min'],Normal:['Normal','about 25 min'],Long:['Long','about 40 min']},start:'Start',
+ round:{1:['Hands up','The couple sits back to back. Someone else reads the questions out. On zero, put your hand up if the answer is you.','One hand up means you agree: 1 point. Two hands or none: nothing.'],
+  2:['Read my mind','One of you picks an answer in secret, then passes the phone. The other has to guess it.','2 points for each right guess. Then you swap.'],
+  3:['Lost in translation','What on earth does it mean? Spanish sayings, translated word for word. Spanish couples get British ones.','2 points for the right meaning. No help from anyone Spanish.']},
+ roundOf:n=>`Round ${n} of 3`,go:'Let’s go',turn:(c,k,n)=>`${c}, ${k} of ${n}`,swap:'Swap this question',next:'Next',nextUp:'Next up',
+ chairs:'Chairs back to back, please. No peeking and no whispering. Give the phone to someone from another couple.',ready:'They’re in position',aloud:'Read it out loud, then start the countdown.',
+ hands:'Hands up!',how:'How many hands are in the air?',yes1:'Just one, +1 point',no1:'Both or none',
+ pass:A=>`Pass the phone to ${A}`,look:B=>`${B}: look away. Everyone else: no helping.`,choose:'I’m ready to choose',secret:A=>`${A}, choose in secret`,locked:'Locked in',put:B=>`Put the phone where everyone can see it. ${B}, it’s your turn to guess.`,show:'Show the question',
+ hit:'Yes! +2 points',miss:x=>`No! It was “${x}”`,guess:(B,A)=>`${B}, what did ${A} choose?`,
+ say:{spain:'In Spain they say',britain:'In Britain they say'},quote:x=>`“${x}”`,right:'Right! +2 points.',wrong:'Not quite.',means:'What does it mean?',
+ tie:'It’s a tie!',stare:'Staring contest. One champion from each couple below: the last one to blink or laugh wins it.',won:c=>`${c} won`,
+ winners:'The winners',well:'You really do know each other. The couple in last place pours the drinks.',again:'Play again with new questions',
+ twelve:'Twelve grapes',which:'Which midnight',city:{Madrid:'Madrid',London:'London'},phone:x=>`${x} on this phone`,bunch:'Bunch of twelve grapes',
+ rules:['In Spain, you eat one grape with each stroke of midnight. Finish all twelve before the last one fades and you get a lucky year. Seedless grapes make it much easier, and children should have theirs cut up.','Wear red underwear, and drop something gold in your cava. Watching it on TV? Follow the TV, as broadcasts can run late.'],
+ rehearse:'Rehearse now',soundOn:'Sound on',soundOff:'Sound off',back:'Back',days:n=>n+' days',
+ over:'Rehearsal over. Now refill the grapes.',happy:'Happy New Year! ¡Feliz Año Nuevo!',eat:'Eat!',quarters:'These are only the quarter bells. Don’t eat yet!',almost:'Grapes ready?',count:'Count twelve grapes each and keep this screen open.'},
+es:{title:'Mr and Mrs, el juego de las parejas',desc:'Un juego de Nochevieja para parejas. Un móvil, tres rondas y doce uvas a medianoche.',lang:'Idioma',menu:'Menú',undo:'Deshacer',grapes:'Uvas',grapesIn:x=>'Uvas en '+x,
+ couple:n=>`Pareja ${n}`,one:'uno de los dos',other:'la otra persona',art:'Una pareja sentada espalda con espalda, con una mano levantada',
+ intro:'¿Cuánto conoces a tu media <s aria-hidden="true">mitad</s> <span class="hand">naranja?</span> Un móvil, tres rondas y doce uvas a medianoche.',cont:'Seguir con la partida',new:'Partida nueva',
+ who:'¿Quién juega?',nick:'Valen los motes. No salen de este móvil.',number:'Número de parejas',nCouples:n=>`${n} parejas`,couples:'parejas',name:'Nombre',first:'primer nombre',second:'segundo nombre',
+ away:'Esta pareja es británica',sayings:'En la última ronda, a las parejas británicas les tocan refranes y dichos españoles, y a las demás, británicos.',length:'Duración',len:{Short:['Corta','unos 15 min'],Normal:['Normal','unos 25 min'],Long:['Larga','unos 40 min']},start:'Empezar',
+ round:{1:['Manos arriba','La pareja se sienta espalda con espalda y otra persona lee las preguntas. Al llegar a cero, levanta la mano si la respuesta eres tú.','Una sola mano arriba: estáis de acuerdo y ganáis 1 punto. Dos o ninguna: nada.'],
+  2:['Léeme la mente','Uno elige una respuesta en secreto y pasa el móvil. El otro tiene que adivinarla.','2 puntos por acierto. Después, al revés.'],
+  3:['Traducido tal cual','¿Qué demonios significa? Dichos británicos, traducidos palabra por palabra. A las parejas británicas les tocan los españoles.','2 puntos si acertáis el significado. Si hay británicos en la sala, que no ayuden.']},
+ roundOf:n=>`Ronda ${n} de 3`,go:'Vamos',turn:(c,k,n)=>`${c}, ${k} de ${n}`,swap:'Cambiar esta pregunta',next:'Siguiente',nextUp:'Ahora os toca',
+ chairs:'Sillas espalda con espalda, por favor. Sin mirar y sin cuchichear. Dadle el móvil a alguien de otra pareja.',ready:'Ya están en posición',aloud:'Léela en voz alta y empieza la cuenta atrás.',
+ hands:'¡Manos arriba!',how:'¿Cuántas manos hay en el aire?',yes1:'Solo una, +1 punto',no1:'Las dos o ninguna',
+ pass:A=>`Pasad el móvil a ${A}`,look:B=>`${B}: no mires. Los demás: sin ayudar.`,choose:'Ya puedo elegir',secret:A=>`${A}: elige en secreto`,locked:'Respuesta guardada',put:B=>`Poned el móvil donde lo vea todo el mundo. ${B}: te toca adivinar.`,show:'Enseñar la pregunta',
+ hit:'¡Sí! +2 puntos',miss:x=>`¡No! Era: ${x}`,guess:(B,A)=>`${B}: ¿qué ha elegido ${A}?`,
+ say:{spain:'En España se dice',britain:'En el Reino Unido se dice'},quote:x=>`«${x}»`,right:'¡Correcto! +2 puntos.',wrong:'Casi, pero no.',means:'¿Qué significa?',
+ tie:'¡Empate!',stare:'Duelo de miradas. Sale una persona de cada pareja empatada, y gana la última que parpadee o se ría.',won:c=>`Gana ${c}`,
+ winners:'La pareja ganadora',well:'Os conocéis de verdad. La pareja que ha quedado última sirve las copas.',again:'Jugar otra vez con preguntas nuevas',
+ twelve:'Las doce uvas',which:'Qué medianoche',city:{Madrid:'Madrid',London:'Londres'},phone:x=>`${x} en este móvil`,bunch:'Racimo de doce uvas',
+ rules:['Una uva con cada campanada. Primero suenan los cuartos, y con los cuartos no se come. Sin pepitas es mucho más fácil, y a los niños hay que dárselas cortadas.','Ropa interior roja y algo de oro en la copa de cava. ¿Lo estáis viendo por la tele? Haced caso a la tele, que la señal puede llegar con retraso.'],
+ rehearse:'Ensayar ahora',soundOn:'Activar sonido',soundOff:'Quitar sonido',back:'Atrás',days:n=>n+' días',
+ over:'Fin del ensayo. Ahora, a reponer las uvas.',happy:'¡Feliz Año Nuevo!',eat:'¡Come!',quarters:'Solo son los cuartos. ¡No comáis todavía!',almost:'¿Uvas preparadas?',count:'Contad doce uvas por persona y dejad esta pantalla abierta.'}};
+let S={view:'home',len:'Normal',n:4,teams:Array.from({length:6},()=>({a:'',b:'',es:null})),used:{},game:null,lang:null},past=[],timer=0,lock=null;
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.teams)S={...S,...o}}catch{}
 if(S.view==='grapes')S.view='home';
+// es: true for a Spanish couple, false for a British one, null if nobody has said, and then it goes with the language. Before there was Spanish, false meant that nobody had said.
+if(!S.lang)for(const x of S.teams)if(x.es===false)x.es=null;
+// A link with ?lang=es opens the game in Spanish.
+const asked=new URLSearchParams(location.search).get('lang');if(T[asked])S.lang=asked;if(!T[S.lang])S.lang='en';
+let t=T[S.lang];
+const inEs=()=>S.lang==='es',spanish=x=>x.es??inEs();
+// A question in the language of the page.
+const ask=(b,q)=>inEs()&&BANK_ES[b][q]||BANK[b][q];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const awake=async()=>{try{if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}catch{}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.view!=='home')awake()});
-const team=i=>{const t=S.teams[i];return t.a.trim()&&t.b.trim()?`${t.a.trim()} & ${t.b.trim()}`:t.a.trim()||t.b.trim()||`Couple ${i+1}`};
-const person=(i,k)=>(k?S.teams[i].b:S.teams[i].a).trim()||(k?'the other one':'one of you');
+const team=i=>{const a=S.teams[i].a.trim(),b=S.teams[i].b.trim();return a&&b?inEs()?`${a} ${/^h?i(?![aeou])/i.test(b)?'e':'y'} ${b}`:`${a} & ${b}`:a||b||t.couple(i+1)};
+const person=(i,k)=>(k?S.teams[i].b:S.teams[i].a).trim()||(k?t.other:t.one);
 const cap=t=>t[0].toUpperCase()+t.slice(1);
 const total=c=>S.game.pts[c].reduce((a,b)=>a+b,0);
 // Draw an unused question; when a bank runs out, start it again.
 function draw(b){let u=S.used[b]||[];if(u.length>=BANK[b].length)u=[];const free=BANK[b].map((_,i)=>i).filter(i=>!u.includes(i)),q=free[Math.floor(Math.random()*free.length)];S.used[b]=[...u,q];return q}
 function begin(){window.IRAMALA?.count?.('start');const steps=[],L=LEN[S.len];
- [1,2,3].forEach(r=>{steps.push({t:'round',r});for(let c=0;c<S.n;c++)for(let k=0;k<L[r-1];k++){const b=r===1?'who':r===2?'know':S.teams[c].es?'britain':'spain';steps.push({t:'q',r,c,k,of:L[r-1],b,q:draw(b),ord:shuffle([2,3,4])})}});
+ [1,2,3].forEach(r=>{steps.push({t:'round',r});for(let c=0;c<S.n;c++)for(let k=0;k<L[r-1];k++){const b=r===1?'who':r===2?'know':spanish(S.teams[c])?'britain':'spain';steps.push({t:'q',r,c,k,of:L[r-1],b,q:draw(b),ord:shuffle([2,3,4])})}});
  steps.push({t:'end'});S.game={steps,i:0,ph:'ready',pts:Array.from({length:S.n},()=>[0,0,0]),n:S.n,win:null};S.view='game';past=[];awake();show()}
 // Every tap that changes the game goes through here, so Undo can take it back.
 function act(f){past.push(JSON.stringify(S.game));if(past.length>60)past.shift();f(S.game);show()}
@@ -82,54 +134,54 @@ const next=g=>{g.i++;const s=g.steps[g.i],p=g.steps[g.i-1];g.pick=null;g.guess=n
 const award=(g,n)=>{const s=g.steps[g.i];g.pts[s.c][s.r-1]+=n};
 const board=()=>`<ul class="scores">${[...Array(S.game.n).keys()].sort((a,b)=>total(b)-total(a)).map(c=>`<li style="--c:${TINT[c]}"><span>${esc(team(c))}</span><b>${total(c)}</b></li>`).join('')}</ul>`;
 const on=(id,f)=>$(id)&&$(id).addEventListener('click',f);
-const ART=`<svg id="art" viewBox="0 0 400 270" role="img" aria-label="A couple sitting back to back, one with a hand up"><defs><g id="seat"><path d="M190 120v128M190 190h-66v58" fill="none" stroke="#1a1f4d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g></defs>
+const ART=()=>`<svg id="art" viewBox="0 0 400 270" role="img" aria-label="${t.art}"><defs><g id="seat"><path d="M190 120v128M190 190h-66v58" fill="none" stroke="#1a1f4d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g></defs>
 <circle cx="200" cy="150" r="118" fill="#d9e1ff"/><path d="M200 32a118 118 0 0 1 0 236z" fill="url(#dots)"/><g filter="url(#rough)"><rect y="250" width="400" height="20" fill="#1a1f4d"/>
 <g fill="#ff4f7b"><circle cx="40" cy="60" r="7"/><circle cx="352" cy="90" r="6"/><circle cx="74" cy="118" r="4"/></g><g fill="#1f49d8"><circle cx="70" cy="30" r="4"/><circle cx="330" cy="38" r="6"/><circle cx="374" cy="150" r="4"/></g>
 <use href="#seat"/><path d="M160 184h-50q-10 0-10 12v44" fill="none" stroke="#1f49d8" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/><path d="M80 252q0-12 16-12h18v12z" fill="#fff"/><path d="M134 188v-54q0-26 24-26t24 26v54q0 8-8 8h-32q-8 0-8-8z" fill="#8fa6f5"/><path d="M166 109q16 4 16 25v54q0 8-8 8h-8z" fill="#6d8cf0"/><path d="M152 132q-12 36-34 40" fill="none" stroke="#8fa6f5" stroke-width="17" stroke-linecap="round"/><circle cx="112" cy="173" r="9" fill="#ffd7e0"/><path d="M148 92h20v20h-20z" fill="#ff9db4"/><circle cx="155" cy="78" r="25" fill="#ffd7e0"/><path d="M131 73q4-25 28-23 25 3 22 34-2 14-10 17-2-22-14-28-12 4-26 0z" fill="#1a1f4d"/><circle cx="139" cy="80" r="3" fill="#1a1f4d"/><path d="M135 91q7 6 13 1" fill="none" stroke="#1a1f4d" stroke-width="3" stroke-linecap="round"/><path d="M142 53l20-38 14 40z" fill="#ff4f7b"/><path d="M162 15l14 40-12-1z" fill="#1f49d8"/><circle cx="162" cy="14" r="6" fill="#fff"/>
 <g transform="matrix(-1 0 0 1 400 0)"><use href="#seat"/><path d="M160 184h-50q-10 0-10 12v44" fill="none" stroke="#1a1f4d" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/><path d="M80 252q0-12 16-12h18v12z" fill="#ff4f7b"/><path d="M134 188v-54q0-26 24-26t24 26v54q0 8-8 8h-32q-8 0-8-8z" fill="#ff4f7b"/><path d="M134 188v-54q0-20 14-25v87h-6q-8 0-8-8z" fill="#ff8aa5"/><path d="M148 92h20v20h-20z" fill="#ff9db4"/><path d="M178 66q20 28 4 56-14 8-22-4z" fill="#1a1f4d"/><circle cx="155" cy="78" r="25" fill="#ffb3c6"/><path d="M130 74q2-26 27-25 27 1 27 34 0 14-10 22-4-24-16-31-12 6-28 0z" fill="#1a1f4d"/><circle cx="139" cy="81" r="3" fill="#1a1f4d"/><path d="M134 90q8 9 15 1z" fill="#fff"/><path d="M146 132q-22-12-28-62" fill="none" stroke="#ff4f7b" stroke-width="17" stroke-linecap="round"/><path d="M118 62V44" stroke="#ffb3c6" stroke-width="13" stroke-linecap="round"/><circle cx="117" cy="44" r="11" fill="#ffb3c6"/><path d="M110 40l-6-13M117 36V20M124 39l6-13" stroke="#ffb3c6" stroke-width="6" stroke-linecap="round"/></g></svg>`;
-function show(){clearInterval(timer);save();const g=S.game,s=S.view==='game'&&g.steps[g.i],turn=s&&s.t==='q';
+function show(){clearInterval(timer);save();t=T[S.lang];document.documentElement.lang=S.lang;document.title=t.title;document.querySelector('meta[name=description]').content=t.desc;$('home').textContent=t.menu;$('undo').textContent=t.undo;pill();
+ const g=S.game,s=S.view==='game'&&g.steps[g.i],turn=s&&s.t==='q';
  document.body.className=(turn?'turn ':'')+(S.view==='home'?'':'playing');document.body.style.setProperty('--bg',turn?TINT[s.c]:'');if(!turn)document.body.style.removeProperty('--bg');
  $('home').hidden=S.view==='home';$('juegos').hidden=S.view!=='home';$('undo').hidden=S.view!=='game'||!past.length;$('grapes').hidden=S.view==='grapes';
  ({home,setup,game,grapes})[S.view]();scrollTo(0,0)}
 function home(){const g=S.game,live=g&&g.steps[g.i].t!=='end';
- app.innerHTML=`<h1>Mr and Mrs</h1><p>How well do you know your <s aria-hidden="true">better</s> <span class="hand">other</span> half? One phone, three rounds, and twelve grapes at midnight.</p>${ART}<div class="stack">${live?'<button class="main" id="cont">Carry on with the game</button>':''}<button class="${live?'':'main'}" id="new">New game</button></div>`;
+ app.innerHTML=`<div class="lang" role="group" aria-label="${t.lang}"><button id="en" lang="en" aria-pressed="${!inEs()}">English</button><button id="es" lang="es" aria-pressed="${inEs()}">Español</button></div><h1>Mr and Mrs</h1><p>${t.intro}</p>${ART()}<div class="stack">${live?`<button class="main" id="cont">${t.cont}</button>`:''}<button class="${live?'':'main'}" id="new">${t.new}</button></div>`;
+ for(const l in T)on(l,()=>{S.lang=l;history.replaceState(null,'',location.pathname);show();$(l).focus()});
  on('cont',()=>{S.view='game';awake();show()});on('new',()=>{S.view='setup';show()})}
 function setup(){
- app.innerHTML=`<h2>Who’s playing?</h2><p>Nicknames welcome. They stay on this phone.</p><div class="seg" role="group" aria-label="Number of couples">${[2,3,4,5,6].map(n=>`<button id="n${n}" aria-pressed="${n===S.n}" aria-label="${n} couples">${n}</button>`).join('')}</div><p class="small">couples</p>
- ${S.teams.slice(0,S.n).map((t,i)=>`<fieldset style="--c:${TINT[i]}" aria-label="Couple ${i+1}"><input type="text" id="a${i}" maxlength="16" autocomplete="off" placeholder="Name" aria-label="Couple ${i+1}, first name" value="${esc(t.a)}"><input type="text" id="b${i}" maxlength="16" autocomplete="off" placeholder="Name" aria-label="Couple ${i+1}, second name" value="${esc(t.b)}"><label class="es"><input type="checkbox" id="e${i}" ${t.es?'checked':''}>This couple is Spanish</label></fieldset>`).join('')}
- <p class="small">In the last round, Spanish couples get British sayings and everyone else gets Spanish ones.</p>
- <div class="seg" role="group" aria-label="Length">${Object.keys(LEN).map(k=>`<button id="len${k}" aria-pressed="${k===S.len}">${k}<br><small>${MIN[k]}</small></button>`).join('')}</div>
- <div class="stack"><button class="main" id="go">Start</button></div>`;
+ app.innerHTML=`<h2>${t.who}</h2><p>${t.nick}</p><div class="seg" role="group" aria-label="${t.number}">${[2,3,4,5,6].map(n=>`<button id="n${n}" aria-pressed="${n===S.n}" aria-label="${t.nCouples(n)}">${n}</button>`).join('')}</div><p class="small">${t.couples}</p>
+ ${S.teams.slice(0,S.n).map((x,i)=>`<fieldset style="--c:${TINT[i]}" aria-label="${t.couple(i+1)}"><input type="text" id="a${i}" maxlength="16" autocomplete="off" placeholder="${t.name}" aria-label="${t.couple(i+1)}, ${t.first}" value="${esc(x.a)}"><input type="text" id="b${i}" maxlength="16" autocomplete="off" placeholder="${t.name}" aria-label="${t.couple(i+1)}, ${t.second}" value="${esc(x.b)}"><label class="es"><input type="checkbox" id="e${i}" ${spanish(x)===inEs()?'':'checked'}>${t.away}</label></fieldset>`).join('')}
+ <p class="small">${t.sayings}</p>
+ <div class="seg" role="group" aria-label="${t.length}">${Object.keys(LEN).map(k=>`<button id="len${k}" aria-pressed="${k===S.len}">${t.len[k][0]}<br><small>${t.len[k][1]}</small></button>`).join('')}</div>
+ <div class="stack"><button class="main" id="go">${t.start}</button></div>`;
  [2,3,4,5,6].forEach(n=>on('n'+n,()=>{S.n=n;show();$('n'+n).focus()}));Object.keys(LEN).forEach(k=>on('len'+k,()=>{const y=scrollY;S.len=k;show();scrollTo(0,y);$('len'+k).focus({preventScroll:true})}));
- S.teams.slice(0,S.n).forEach((t,i)=>{for(const f of['a','b'])$(f+i).addEventListener('input',e=>{t[f]=e.target.value;save()});$('e'+i).addEventListener('change',e=>{t.es=e.target.checked;save()})});on('go',begin)}
-const ROUND={1:['Hands up','The couple sits back to back. Someone else reads the questions out. On zero, put your hand up if the answer is you.','One hand up means you agree: 1 point. Two hands or none: nothing.'],
-2:['Read my mind','One of you picks an answer in secret, then passes the phone. The other has to guess it.','2 points for each right guess. Then you swap.'],
-3:['Lost in translation','What on earth does it mean? Spanish sayings, translated word for word. Spanish couples get British ones.','2 points for the right meaning. No help from anyone Spanish.']};
+ S.teams.slice(0,S.n).forEach((x,i)=>{for(const f of['a','b'])$(f+i).addEventListener('input',e=>{x[f]=e.target.value;save()});$('e'+i).addEventListener('change',e=>{x.es=e.target.checked?!inEs():null;save()})});on('go',begin)}
 function game(){const g=S.game,s=g.steps[g.i];
- if(s.t==='round'){const r=ROUND[s.r];app.innerHTML=`<p class="who">Round ${s.r} of 3</p><h2>${r[0]}</h2><p>${r[1]}</p><p>${r[2]}</p>${s.r>1?board():ART}<div class="stack"><button class="main" id="ok">Let’s go</button></div>`;return on('ok',()=>act(next))}
+ if(s.t==='round'){const r=t.round[s.r];app.innerHTML=`<p class="who">${t.roundOf(s.r)}</p><h2>${r[0]}</h2><p>${r[1]}</p><p>${r[2]}</p>${s.r>1?board():ART()}<div class="stack"><button class="main" id="ok">${t.go}</button></div>`;return on('ok',()=>act(next))}
  if(s.t==='end')return end(g);
- const c=s.c,nm=esc(team(c)),head=`<p class="who">${nm}, ${s.k+1} of ${s.of}</p>`,swap='<button id="swap">Swap this question</button>',doSwap=()=>on('swap',()=>act(()=>{s.q=draw(s.b)}));
- const Q=BANK[s.b][s.q];
+ const c=s.c,nm=esc(team(c)),head=`<p class="who">${t.turn(nm,s.k+1,s.of)}</p>`,swap=`<button id="swap">${t.swap}</button>`,doSwap=()=>on('swap',()=>act(()=>{s.q=draw(s.b)}));
+ const Q=ask(s.b,s.q);
  if(s.r===1){
-  if(g.ph==='ready'){app.innerHTML=`<p class="who">Next up</p><h2>${nm}</h2><p>Chairs back to back, please. No peeking and no whispering. Give the phone to someone from another couple.</p>${ART}<div class="stack"><button class="main" id="ok">They’re in position</button></div>`;return on('ok',()=>act(g=>{g.ph='ask'}))}
-  if(g.ph==='ask'){app.innerHTML=`${head}<p class="q">${esc(Q)}</p><p>Read it out loud, then start the countdown.</p><div class="stack"><button class="main" id="ok">3, 2, 1…</button>${swap}</div>`;doSwap();
+  if(g.ph==='ready'){app.innerHTML=`<p class="who">${t.nextUp}</p><h2>${nm}</h2><p>${t.chairs}</p>${ART()}<div class="stack"><button class="main" id="ok">${t.ready}</button></div>`;return on('ok',()=>act(g=>{g.ph='ask'}))}
+  if(g.ph==='ask'){app.innerHTML=`${head}<p class="q">${esc(Q)}</p><p>${t.aloud}</p><div class="stack"><button class="main" id="ok">3, 2, 1…</button>${swap}</div>`;doSwap();
    return on('ok',()=>{let n=3;const tick=()=>{if(!n){clearInterval(timer);return act(g=>{g.ph='judge'})}app.innerHTML=`<p class="who">${esc(Q)}</p><div class="big dbl">${n}</div>`;bell(520,.12,.25);n--};clearInterval(timer);tick();timer=setInterval(tick,800)})}
-  app.innerHTML=`${head}<h2>Hands up!</h2><p class="q mid">${esc(Q)}</p><p>How many hands are in the air?</p><div class="stack"><button class="main" id="yes">Just one, +1 point</button><button id="no">Both or none</button></div>`;
+  app.innerHTML=`${head}<h2>${t.hands}</h2><p class="q mid">${esc(Q)}</p><p>${t.how}</p><div class="stack"><button class="main" id="yes">${t.yes1}</button><button id="no">${t.no1}</button></div>`;
   on('yes',()=>act(g=>{award(g,1);next(g)}));return on('no',()=>act(next))}
  if(s.r===2){const a=person(c,s.k%2),b=person(c,1-s.k%2),A=esc(cap(a)),B=esc(cap(b));
-  if(g.ph==='ready'){app.innerHTML=`${head}<h2>Pass the phone to ${esc(a)}</h2><p>${B}: look away. Everyone else: no helping.</p><div class="stack"><button class="main" id="ok">I’m ready to choose</button></div>`;return on('ok',()=>act(g=>{g.ph='pick'}))}
-  if(g.ph==='pick'){app.innerHTML=`<p class="who">${A}, choose in secret</p><p class="q mid">${esc(Q[0])}</p><div class="opt">${Q[1].map((o,i)=>`<button id="o${i}">${esc(o)}</button>`).join('')}</div><div class="stack">${swap}</div>`;doSwap();return Q[1].forEach((_,i)=>on('o'+i,()=>act(g=>{g.pick=i;g.ph='lock'})))}
-  if(g.ph==='lock'){app.innerHTML=`${head}<h2>Locked in</h2><p>Put the phone where everyone can see it. ${B}, it’s your turn to guess.</p><div class="stack"><button class="main" id="ok">Show the question</button></div>`;return on('ok',()=>act(g=>{g.ph='guess'}))}
+  if(g.ph==='ready'){app.innerHTML=`${head}<h2>${t.pass(esc(a))}</h2><p>${t.look(B)}</p><div class="stack"><button class="main" id="ok">${t.choose}</button></div>`;return on('ok',()=>act(g=>{g.ph='pick'}))}
+  if(g.ph==='pick'){app.innerHTML=`<p class="who">${t.secret(A)}</p><p class="q mid">${esc(Q[0])}</p><div class="opt">${Q[1].map((o,i)=>`<button id="o${i}">${esc(o)}</button>`).join('')}</div><div class="stack">${swap}</div>`;doSwap();return Q[1].forEach((_,i)=>on('o'+i,()=>act(g=>{g.pick=i;g.ph='lock'})))}
+  if(g.ph==='lock'){app.innerHTML=`${head}<h2>${t.locked}</h2><p>${t.put(B)}</p><div class="stack"><button class="main" id="ok">${t.show}</button></div>`;return on('ok',()=>act(g=>{g.ph='guess'}))}
   const done=g.ph==='shown',hit=g.guess===g.pick;
-  app.innerHTML=`<p class="who">${done?(hit?'Yes! +2 points':`No! It was “${esc(Q[1][g.pick])}”`):`${B}, what did ${esc(a)} choose?`}</p><p class="q mid">${esc(Q[0])}</p><div class="opt">${Q[1].map((o,i)=>`<button id="o${i}" ${done?'disabled':''} class="${done?(i===g.pick?'yes':i===g.guess?'no':''):''}">${esc(o)}</button>`).join('')}</div>${done?'<div class="stack"><button class="main" id="ok">Next</button></div>':''}`;
+  app.innerHTML=`<p class="who">${done?(hit?t.hit:t.miss(esc(Q[1][g.pick]))):t.guess(B,esc(a))}</p><p class="q mid">${esc(Q[0])}</p><div class="opt">${Q[1].map((o,i)=>`<button id="o${i}" ${done?'disabled':''} class="${done?(i===g.pick?'yes':i===g.guess?'no':''):''}">${esc(o)}</button>`).join('')}</div>${done?`<div class="stack"><button class="main" id="ok">${t.next}</button></div>`:''}`;
   if(done)return on('ok',()=>act(next));return Q[1].forEach((_,i)=>on('o'+i,()=>act(g=>{g.guess=i;g.ph='shown';if(i===g.pick)award(g,2)})))}
- const done=g.ph==='shown',es=s.b==='spain';
- app.innerHTML=`${head}<p style="margin:0">${es?'In Spain they say':'In Britain they say'}</p><p class="q">“${esc(Q[1])}”</p>${done?`<p><b>${g.guess===2?'Right! +2 points.':'Not quite.'}</b> ${es?`In Spanish: <i lang="es">${esc(Q[0])}</i>.`:''}</p>`:'<p>What does it mean?</p>'}<div class="opt">${s.ord.map(i=>`<button id="o${i}" ${done?'disabled':''} class="${done?(i===2?'yes':i===g.guess?'no':''):''}">${esc(Q[i])}</button>`).join('')}</div><div class="stack">${done?'<button class="main" id="ok">Next</button>':swap}</div>`;
+ // The original goes with the answer when what was read out is a translation.
+ const done=g.ph==='shown',es=s.b==='spain',orig=es!==inEs();
+ app.innerHTML=`${head}<p style="margin:0">${t.say[s.b]}</p><p class="q">${t.quote(esc(Q[1]))}</p>${done?`<p><b>${g.guess===2?t.right:t.wrong}</b> ${orig?`${es?'In Spanish':'En inglés'}: <i lang="${es?'es':'en'}">${esc(Q[0])}</i>.`:''}</p>`:`<p>${t.means}</p>`}<div class="opt">${s.ord.map(i=>`<button id="o${i}" ${done?'disabled':''} class="${done?(i===2?'yes':i===g.guess?'no':''):''}">${esc(Q[i])}</button>`).join('')}</div><div class="stack">${done?`<button class="main" id="ok">${t.next}</button>`:swap}</div>`;
  if(done)return on('ok',()=>act(next));doSwap();s.ord.forEach(i=>on('o'+i,()=>act(g=>{g.guess=i;g.ph='shown';if(i===2)award(g,2)})))}
 function end(g){const top=Math.max(...g.pts.map((_,c)=>total(c))),tied=g.pts.map((_,c)=>c).filter(c=>total(c)===top);
- if(tied.length>1&&g.win===null){app.innerHTML=`<h2>It’s a tie!</h2><p>Staring contest. One champion from each couple below: the last one to blink or laugh wins it.</p>${board()}<div class="stack">${tied.map(c=>`<button id="w${c}" class="main">${esc(team(c))} won</button>`).join('')}</div>`;return tied.forEach(c=>on('w'+c,()=>act(g=>{g.win=c})))}
+ if(tied.length>1&&g.win===null){app.innerHTML=`<h2>${t.tie}</h2><p>${t.stare}</p>${board()}<div class="stack">${tied.map(c=>`<button id="w${c}" class="main">${t.won(esc(team(c)))}</button>`).join('')}</div>`;return tied.forEach(c=>on('w'+c,()=>act(g=>{g.win=c})))}
  const w=g.win===null?tied[0]:g.win;if(!g.counted){g.counted=true;save();window.IRAMALA?.count?.('finish');}
- app.innerHTML=`<p class="who">The winners</p><h2>${esc(team(w))}</h2><p>You really do know each other. The couple in last place pours the drinks.</p>${board()}<div class="stack"><button class="main" id="again">Play again with new questions</button></div>`;on('again',()=>{S.view='setup';show()})}
+ app.innerHTML=`<p class="who">${t.winners}</p><h2>${esc(team(w))}</h2><p>${t.well}</p>${board()}<div class="stack"><button class="main" id="again">${t.again}</button></div>`;on('again',()=>{S.view='setup';show()})}
 // Sound: a struck bell made of a few decaying partials.
 let ac=null,muted=false;
 function bell(f,v,d){if(muted)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const t=ac.currentTime;[[1,1],[2.02,.5],[2.76,.35],[4.1,.18]].forEach(([m,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*m;g.gain.setValueAtTime(v*a,t);g.gain.exponentialRampToValueAtTime(.0001,t+d/Math.sqrt(m));o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)})}catch{}}
@@ -137,26 +189,27 @@ function bell(f,v,d){if(muted)return;try{ac=ac||new(window.AudioContext||window.
 const midnight=h=>{const y=new Date().getUTCFullYear();return[y,y+1].map(v=>Date.UTC(v,0,1,-h)).find(t=>t+6e5>Date.now())};
 let place='Madrid',goal=0,last=null,reh=false,from='home';
 const aim=()=>{reh=false;goal=midnight(place==='Madrid'?1:0);last=null};
-const pad=n=>String(n).padStart(2,'0'),span=ms=>{const s=Math.ceil(ms/1000),h=Math.floor(s/3600);return h>=48?Math.floor(h/24)+' days':(h?h+':':'')+pad(Math.floor(s/60)%60)+':'+pad(s%60)};
-const clockAt=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const pad=n=>String(n).padStart(2,'0'),span=ms=>{const s=Math.ceil(ms/1000),h=Math.floor(s/3600);return h>=48?t.days(Math.floor(h/24)):(h?h+':':'')+pad(Math.floor(s/60)%60)+':'+pad(s%60)};
+const clockAt=at=>new Date(at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 function grapes(){awake();
  const XY=[];[[3,64],[4,108],[3,152],[2,196]].forEach(([n,y])=>{for(let i=0;i<n;i++)XY.push([130+(i-(n-1)/2)*50,y])});XY.reverse();
- app.innerHTML=`<h2>Twelve grapes</h2><div class="seg" role="group" aria-label="Which midnight">${['Madrid','London'].map(p=>`<button id="p${p}" aria-pressed="${p===place}">${p}<br><small>${clockAt(midnight(p==='Madrid'?1:0))} on this phone</small></button>`).join('')}</div>
- <div id="clock" class="dbl" role="timer"></div><p id="say"></p><svg id="bunch" viewBox="0 0 260 230" role="img" aria-label="Bunch of twelve grapes"><path d="M130 46C128 26 140 14 152 8" fill="none" stroke="#1a1f4d" stroke-width="9" stroke-linecap="round"/><path d="M126 34C96 4 62 8 44 28c26 2 34 22 82 6z" fill="#1f49d8"/>${XY.map(([x,y],i)=>`<circle id="g${i}" cx="${x}" cy="${y}" r="25" fill="#ff4f7b" stroke="#1f49d8" stroke-width="4"/><path d="M${x-14} ${y-6}a16 16 0 0 1 11-11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`).join('')}</svg>
- <p>In Spain, you eat one grape with each stroke of midnight. Finish all twelve before the last one fades and you get a lucky year. Seedless grapes make it much easier, and children should have theirs cut up.</p>
- <p>Wear red underwear, and drop something gold in your cava. Watching it on TV? Follow the TV, as broadcasts can run late.</p>
- <div class="stack"><button class="main" id="reh">Rehearse now</button><div class="two"><button id="mute">${muted?'Sound on':'Sound off'}</button><button id="back">Back</button></div></div>`;
- ['Madrid','London'].forEach(p=>on('p'+p,()=>{place=p;aim();show()}));on('reh',()=>{reh=true;goal=Date.now()+22e3;last=null;tick();scrollTo(0,0)});on('mute',()=>{muted=!muted;$('mute').textContent=muted?'Sound on':'Sound off'});on('back',()=>{S.view=from;show()});
+ app.innerHTML=`<h2>${t.twelve}</h2><div class="seg" role="group" aria-label="${t.which}">${['Madrid','London'].map(p=>`<button id="p${p}" aria-pressed="${p===place}">${t.city[p]}<br><small>${t.phone(clockAt(midnight(p==='Madrid'?1:0)))}</small></button>`).join('')}</div>
+ <div id="clock" class="dbl" role="timer"></div><p id="say"></p><svg id="bunch" viewBox="0 0 260 230" role="img" aria-label="${t.bunch}"><path d="M130 46C128 26 140 14 152 8" fill="none" stroke="#1a1f4d" stroke-width="9" stroke-linecap="round"/><path d="M126 34C96 4 62 8 44 28c26 2 34 22 82 6z" fill="#1f49d8"/>${XY.map(([x,y],i)=>`<circle id="g${i}" cx="${x}" cy="${y}" r="25" fill="#ff4f7b" stroke="#1f49d8" stroke-width="4"/><path d="M${x-14} ${y-6}a16 16 0 0 1 11-11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`).join('')}</svg>
+ <p>${t.rules[0]}</p>
+ <p>${t.rules[1]}</p>
+ <div class="stack"><button class="main" id="reh">${t.rehearse}</button><div class="two"><button id="mute">${muted?t.soundOn:t.soundOff}</button><button id="back">${t.back}</button></div></div>`;
+ ['Madrid','London'].forEach(p=>on('p'+p,()=>{place=p;aim();show()}));on('reh',()=>{reh=true;goal=Date.now()+22e3;last=null;tick();scrollTo(0,0)});on('mute',()=>{muted=!muted;$('mute').textContent=muted?t.soundOn:t.soundOff});on('back',()=>{S.view=from;show()});
  const tick=()=>{const d=Date.now()-goal,n=d<0?0:Math.min(12,Math.floor(d/3000)+1),over=d>=36e3;
   const qt=d>=-20e3&&d<-4e3?Math.floor((d+20e3)/4000):-1,key=n?'n'+n+over:qt>=0?'q'+qt:'';
   if(key!==last&&last!==null){if(n&&!over)bell(196,.4,3.2);else if(qt>=0){bell(440,.25,1.2);setTimeout(()=>bell(349,.25,1.4),600)}}last=key;
   $('clock').textContent=over?reh?'¡Olé!':new Date(goal+72e5).getUTCFullYear():n?n:span(-d);
-  $('say').textContent=over?(reh?'Rehearsal over. Now refill the grapes.':'Happy New Year! ¡Feliz Año Nuevo!'):n?'Eat!':qt>=0?'These are only the quarter bells. Don’t eat yet!':d>-3e5||reh?'Grapes ready?':'Count twelve grapes each and keep this screen open.';
+  $('say').textContent=over?(reh?t.over:t.happy):n?t.eat:qt>=0?t.quarters:d>-3e5||reh?t.almost:t.count;
   for(let i=0;i<12;i++)$('g'+i).setAttribute('class',i<n?'eaten':'')};
  tick();timer=setInterval(tick,100)}
 $('home').addEventListener('click',()=>{S.view='home';show()});
 $('undo').addEventListener('click',()=>{S.game=JSON.parse(past.pop());show()});
 $('grapes').addEventListener('click',()=>{from=S.view;aim();bell(440,.0002,.1);S.view='grapes';show()});
-const pill=()=>{const t=midnight(1)>Date.now()?midnight(1):midnight(0),d=t-Date.now();$('grapes').textContent=d>0&&d<864e5?'Grapes in '+(d<36e5?Math.ceil(d/6e4)+' min':Math.floor(d/36e5)+' h'):'Grapes'};pill();setInterval(pill,5000);
+function pill(){const at=midnight(1)>Date.now()?midnight(1):midnight(0),d=at-Date.now();$('grapes').textContent=d>0&&d<864e5?t.grapesIn(d<36e5?Math.ceil(d/6e4)+' min':Math.floor(d/36e5)+' h'):t.grapes}
+setInterval(pill,5000);
 show();
 }</script></body></html>
